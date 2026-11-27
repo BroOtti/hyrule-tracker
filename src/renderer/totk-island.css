@@ -22,6 +22,8 @@
   border-radius: 50%;
   background: #ffe487;
   pointer-events: none;
+  /* Glides between live readings (Breath of the Wild in Savage Wind reads Link twice a second). */
+  transition: left .5s linear, top .5s linear;
 }
 @media (max-width: 640px) {
   .totk-refresh span { display: none; }

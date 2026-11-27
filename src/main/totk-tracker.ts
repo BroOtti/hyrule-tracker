@@ -123,7 +123,7 @@ export class TotkTracker {
     this.timer = setInterval(() => { if (!this.busy) void this.refresh(); }, 2000);
     this.timer.unref();
     if (this.game === 'botw') {
-      this.liveTimer = setInterval(() => void this.followLink(), 1000);
+      this.liveTimer = setInterval(() => void this.followLink(), 500);
       this.liveTimer.unref();
     }
   }
@@ -180,7 +180,7 @@ export class TotkTracker {
     this.emit();
   }
 
-  /** Breath of the Wild in Savage Wind: Link's position from the running game, every second. */
+  /** Breath of the Wild in Savage Wind: Link's position from the running game, twice a second (the maps glide between readings). */
   private async followLink() {
     if (this.following) return;
     this.following = true;

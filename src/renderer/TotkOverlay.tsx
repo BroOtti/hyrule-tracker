@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { nearbyObjectives, worldTotals } from '../core/totk-journal';
 import { isWorldLocation, worldLayers, type WorldCategory, type WorldItem, type WorldLayer } from '../core/totk-world';
 import type { IslandPoint, IslandText } from '../core/totk-island';
@@ -84,15 +85,21 @@ function MiniMap({ player, items, text }: { player?: { at: IslandPoint; layer: W
   const px = (units: number) => units / span * totkTilePixels;
   const near = items.filter(item => item.at && item.layer === player.layer &&
     Math.abs(item.at[0] - x) < reach && Math.abs(item.at[1] - z) < reach);
+  // The map glides under Link between live readings; a jump (fast travel, a new save) cuts straight to the new place.
+  const last = useRef(player.at);
+  const glide = Math.abs(last.current[0] - x) < reach && Math.abs(last.current[1] - z) < reach;
+  last.current = player.at;
   return <div className="ov-mini" role="img" aria-label={text(['Posição do último save', 'Position from the last save'])}>
     <div className="ov-mini-origin">
-      {tiles.map(tile => <img key={tile.x + '/' + tile.y} alt="" draggable={false} decoding="async"
-        referrerPolicy="no-referrer" src={totkTileUrl(game, player.layer, MINI_LEVEL, tile)}
-        style={{ left: px(tile.west - x), top: px(tile.north - z) }} />)}
-      {near.map(item => <span key={item.id} className="ov-mini-pin" title={journalName(game, item.name)}
-        style={{ left: px(item.at![0] - x), top: px(item.at![1] - z) }}>
-        <TotkCategoryIcon category={item.category} seeds={item.seeds} />
-      </span>)}
+      <div className={`ov-mini-world${glide ? ' glide' : ''}`} style={{ transform: `translate(${-px(x)}px, ${-px(z)}px)` }}>
+        {tiles.map(tile => <img key={tile.x + '/' + tile.y} alt="" draggable={false} decoding="async"
+          referrerPolicy="no-referrer" src={totkTileUrl(game, player.layer, MINI_LEVEL, tile)}
+          style={{ left: px(tile.west), top: px(tile.north) }} />)}
+        {near.map(item => <span key={item.id} className="ov-mini-pin" title={journalName(game, item.name)}
+          style={{ left: px(item.at![0]), top: px(item.at![1]) }}>
+          <TotkCategoryIcon category={item.category} seeds={item.seeds} />
+        </span>)}
+      </div>
       <span className="ov-mini-link" />
     </div>
   </div>;
