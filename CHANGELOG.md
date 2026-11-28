@@ -4,6 +4,18 @@ Player-facing changes in each Hyrule Tracker version. Every published version ne
 `scripts/ensure-release.mjs` uses it as the GitHub release text, and the in-app updater shows it before the player decides to update.
 Format: `New`, `Improved`, `Fixed`, `Removed`, `Known` (open issue).
 
+## [2.0.7] - 2026-11-28
+
+### New
+- **Haunted Wasteland floor.** The Haunted Wasteland has its own map, from Ocarina Atlas, with the Skulltula inside the monument on its spot. Link's arrow shows on the building, the gate and the Colossus door, and hides while he crosses the sandstorm, where no path has been walked. Thanks to alexesba. [#41](https://github.com/jv-prado/hyrule-tracker/pull/41)
+
+### Improved
+- **Smoother Link in Breath of the Wild with Savage Wind.** His position is read twice a second, and the map and the overlay's mini-map glide between readings instead of jumping. A fast travel still goes straight to the new place. With reduced motion turned on in the system, they don't animate. Thanks to mencrap for testing. [#37](https://github.com/jv-prado/hyrule-tracker/issues/37)
+- **Progress panel button on the Breath of the Wild and Tears of the Kingdom maps.** It shows the same arrow as in Ocarina of Time, pointing where the panel goes, instead of a map icon that read as opening the map. Thanks to alexesba. [#42](https://github.com/jv-prado/hyrule-tracker/pull/42)
+
+### Fixed
+- **Business scrub in the Haunted Wasteland** is listed for adult Link only. Thanks to alexesba. [#41](https://github.com/jv-prado/hyrule-tracker/pull/41)
+
 ## [2.0.6] - 2026-11-27
 
 ### New
