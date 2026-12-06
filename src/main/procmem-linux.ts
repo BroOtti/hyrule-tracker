@@ -1,7 +1,8 @@
 // Linux: read-only access to another process's memory through /proc/<pid>/mem (plain Node, no native
 // code). The file is opened read-only: it cannot write to, or otherwise change, the process.
 // The kernel only allows it like a debugger would (same user, and Yama's ptrace_scope permitting),
-// so a refusal is reported as MemoryAccessDenied for the window to explain.
+// so a refusal is reported as MemoryAccessDenied for the window to explain. When only that is refused
+// (ptrace_scope 1), the game's shared mappings are still read through their files (see openViews).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { GameProcess, MemRegion } from './procmem.js';
@@ -43,6 +44,42 @@ export function parseStartTime(stat: string): string | undefined {
 /** Base name of a path written either way ("C:\Games\hookshot.exe" or "/opt/hookshot"). */
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const stripExt = (n: string) => n.toLowerCase().replace(/\.(exe|appimage|x86_64)$/, '');
+
+/** A shared mapping, read from the file behind it: address base..end is that file from offset on. */
+interface FileView { base: bigint; end: bigint; offset: bigint; fd: number }
+
+/**
+ * Open the files behind the process's shared mappings (an emulator's or recomp's guest memory is a memfd)
+ * read-only through /proc/<pid>/fd. Yama's ptrace_scope 1 only guards attaching, which /proc/<pid>/mem needs;
+ * /proc/<pid>/fd and /proc/<pid>/maps need the weaker read access it leaves alone.
+ * Mappings whose file the process has closed again can't be reached this way.
+ */
+function openViews(pid: number): FileView[] {
+  const wanted = new Map<string, Omit<FileView, 'fd'>[]>(); // "inode name" -> its mappings
+  for (const line of read(`/proc/${pid}/maps`).split('\n')) {
+    const m = /^([0-9a-f]+)-([0-9a-f]+)\s+(\S{4})\s+([0-9a-f]+)\s+\S+\s+(\d+)\s*(.*)$/i.exec(line.trim());
+    if (!m || m[3][0] !== 'r' || m[3][3] !== 's' || m[5] === '0') continue;
+    const key = `${m[5]} ${m[6]}`;
+    wanted.set(key, [...wanted.get(key) ?? [], { base: BigInt('0x' + m[1]), end: BigInt('0x' + m[2]), offset: BigInt('0x' + m[4]) }]);
+  }
+  const views: FileView[] = [];
+  let fds: string[] = [];
+  try { fds = fs.readdirSync(`/proc/${pid}/fd`); } catch { return views; }
+  for (const n of fds) {
+    const link = `/proc/${pid}/fd/${n}`;
+    try {
+      // Regular files only: opening a device the game maps (the GPU's) could have side effects.
+      const st = fs.statSync(link);
+      const key = `${st.ino} ${fs.readlinkSync(link)}`;
+      const maps = st.isFile() ? wanted.get(key) : undefined;
+      if (!maps) continue;
+      wanted.delete(key);
+      const fd = fs.openSync(link, 'r');
+      for (const v of maps) views.push({ ...v, fd });
+    } catch { /* closed meanwhile, or not ours to open */ }
+  }
+  return views;
+}
 
 export interface ProcInfo { pid: number; comm: string; argv0: string; exe: string }
 
@@ -95,6 +132,8 @@ function environ(pid: number): Record<string, string> {
 
 export class LinuxProcessMemory implements GameProcess {
   private fd: number | undefined;
+  /** Set instead of fd when /proc/<pid>/mem was refused: only these mappings can be read. */
+  private views: FileView[] | undefined;
   private readonly started: string | undefined;
   constructor(readonly pid: number) {
     this.started = parseStartTime(read(`/proc/${pid}/stat`));
@@ -102,16 +141,24 @@ export class LinuxProcessMemory implements GameProcess {
       this.fd = fs.openSync(`/proc/${pid}/mem`, 'r');
     } catch (e) {
       const code = (e as NodeJS.ErrnoException).code;
-      if (code === 'EACCES' || code === 'EPERM') throw new MemoryAccessDenied(`Not allowed to read process ${pid}`);
-      throw new Error(`Couldn't open process ${pid} for reading`);
+      if (code !== 'EACCES' && code !== 'EPERM') throw new Error(`Couldn't open process ${pid} for reading`);
+      this.views = openViews(pid);
+      if (!this.views.length) throw new MemoryAccessDenied(`Not allowed to read process ${pid}`);
     }
   }
   read(addr: bigint, len: number): Buffer | null {
-    if (this.fd === undefined) return null;
+    let fd = this.fd, pos = addr;
+    if (this.views) {
+      const v = this.views.find(v => addr >= v.base && addr + BigInt(len) <= v.end);
+      if (!v) return null;
+      fd = v.fd;
+      pos = addr - v.base + v.offset;
+    }
+    if (fd === undefined) return null;
     const buf = Buffer.alloc(len);
     try {
       // Like ReadProcessMemory: all of it or nothing (a gap in the range fails the read).
-      return fs.readSync(this.fd, buf, 0, len, addr) === len ? buf : null;
+      return fs.readSync(fd, buf, 0, len, pos) === len ? buf : null;
     } catch { return null; }
   }
   /** Wine's processes have the Windows exe in argv[0]: turned into the real path inside the prefix. */
@@ -130,16 +177,19 @@ export class LinuxProcessMemory implements GameProcess {
     return wine ? prefixRoaming(wine.prefix, environ(this.pid).USER) : undefined;
   }
   regions(): MemRegion[] {
-    return parseMaps(read(`/proc/${this.pid}/maps`));
+    const all = parseMaps(read(`/proc/${this.pid}/maps`));
+    return this.views ? all.filter(r => this.views!.some(v => v.base === r.base)) : all;
   }
   alive(): boolean {
-    if (this.fd === undefined) return false;
+    if (this.fd === undefined && !this.views) return false;
     const now = parseStartTime(read(`/proc/${this.pid}/stat`));
     return !!now && now === this.started;
   }
   close() {
-    if (this.fd !== undefined) try { fs.closeSync(this.fd); } catch { /* already gone */ }
-    this.fd = undefined;
+    for (const fd of new Set([this.fd, ...this.views?.map(v => v.fd) ?? []])) {
+      if (fd !== undefined) try { fs.closeSync(fd); } catch { /* already gone */ }
+    }
+    this.fd = this.views = undefined;
   }
 }
 
