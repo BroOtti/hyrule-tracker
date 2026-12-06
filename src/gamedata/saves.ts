@@ -84,7 +84,7 @@ function emulatorDataDirs(appData = baseDirs().roaming): string[] {
 }
 
 // HeyListen (a Hookshot fork) runs the game as bin\HeyListen.exe on Windows and bin/hookshot on Linux.
-export const NATIVE_EXES = ['Triforce.exe', 'hookshot.exe', 'HeyListen.exe', 'Longshot.exe', 'nx2navi.exe', 'relink-game.exe',
+export const NATIVE_EXES = ['Triforce.exe', 'hookshot.exe', 'HeyListen.exe', 'longshot-game.exe', 'Longshot.exe', 'nx2navi.exe', 'relink-game.exe',
   'ocarina-reborn-game.exe', 'ocarina-reborn.exe', 'OcarinaReborn.exe'];
 /**
  * NX2Saria's game (ocarina from its launcher, nx2saria from a source build; .exe on Windows). It answers through its
@@ -102,7 +102,7 @@ const NX2SARIA_PROGRAMS = new Set(NX2SARIA_EXES.map(programName));
 export const isGameFile = (file: string) => GAME_FILES.has(programName(file));
 const installations: Record<string, string> = {
   fritchii: 'Fritchii', lichii: 'Lichii', eden: 'Eden', orchid: 'Orchid', eglantine: 'Eglantine',
-  pokedinner: 'PokeDinner', triforce: 'Triforce', longshot: 'Longshot', hookshot: 'Hookshot', heylisten: 'HeyListen',
+  pokedinner: 'PokeDinner', triforce: 'Triforce', longshot: 'Longshot', 'longshot-game': 'Longshot', hookshot: 'Hookshot', heylisten: 'HeyListen',
   nx2navi: 'NX2navi', nx2saria: 'NX2Saria', rekarina: 'Rekarina', 'ocarina reborn': 'Ocarina Reborn', 'ocarina-reborn': 'Ocarina Reborn',
   ocarinareborn: 'Ocarina Reborn', 'ocarina-reborn-game': 'Ocarina Reborn', relink: 'ReLink', 'relink-game': 'ReLink',
 };

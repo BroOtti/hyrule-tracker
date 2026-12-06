@@ -218,6 +218,7 @@ export class LiveSource {
 export class LiveReader {
   info: LiveInfo = { status: 'off' };
   private mem?: GameProcess;
+  private attachedImage?: string;
   private tables?: LiveTables;
   private ref?: GameDataFile;
   private timer?: NodeJS.Timeout;
@@ -306,6 +307,7 @@ export class LiveReader {
   private detach() {
     this.mem?.close();
     this.mem = undefined;
+    this.attachedImage = undefined;
     this.api?.close();
     this.api = undefined;
     this.tables = undefined;
@@ -340,6 +342,17 @@ export class LiveReader {
     if (this.api && !this.api.alive) { this.detach(); this.set({ status: 'no-game' }); }
     if (this.api) return this.apiStep();
     if (this.mem && !this.mem.alive()) { this.detach(); this.set({ status: 'no-game' }); }
+    // The launcher can be running before its game. Retain support for older Longshot builds,
+    // but switch away from the launcher when the dedicated game process appears.
+    if (this.mem && this.attachedImage === 'Longshot.exe' && Date.now() - this.lastFind >= FIND_EVERY_MS) {
+      this.lastFind = Date.now();
+      const games = await findProcesses('longshot-game.exe').catch(() => []);
+      if (!this.timer) return;
+      if (games.length) {
+        this.detach();
+        this.lastFind = 0;
+      }
+    }
     if (!this.mem) {
       if (Date.now() - this.lastFind < FIND_EVERY_MS) return;
       this.lastFind = Date.now();
@@ -375,6 +388,8 @@ export class LiveReader {
           ? { status: 'unavailable', detail: 'Linux blocked reading the game\'s memory. To allow it until the next restart, run {command} in a terminal.', detailValues: { command: 'sudo sysctl kernel.yama.ptrace_scope=0' } }
           : { status: 'unavailable', detail: 'Linux blocked reading the game\'s memory (ptrace_scope {scope}). Only the save files can be followed.', detailValues: { scope: ptraceScope() ?? '?' } });
       }
+      this.attachedImage = game.image;
+      this.opts.onPlayerStage?.(`Attached to ${game.image} (PID ${game.pid})`);
       this.emulator = !!game.emulator;
       this.hostPointers = !!game.hostPointers;
       this.rekarina = !!game.rekarina;
@@ -557,11 +572,11 @@ export class LiveReader {
 }
 
 /** The first running game, in the order of GAMES. */
-async function findGame(): Promise<{ pid: number; emulator?: boolean; hostPointers?: boolean; rekarina?: boolean } | undefined> {
+async function findGame(): Promise<{ pid: number; image: string; emulator?: boolean; hostPointers?: boolean; rekarina?: boolean } | undefined> {
   for (const g of GAMES) {
     const pids = await findProcesses(g.image);
     const pid = pids.length > 1 ? largest(pids) : pids[0];
-    if (pid) return { pid, emulator: g.emulator, hostPointers: g.hostPointers, rekarina: g.rekarina };
+    if (pid) return { pid, image: g.image, emulator: g.emulator, hostPointers: g.hostPointers, rekarina: g.rekarina };
   }
   return undefined;
 }

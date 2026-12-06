@@ -1,11 +1,12 @@
 import { use, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { AppState } from '../shared/types';
 import guide from '../../data/walkthrough.json';
+import atlas from '../../data/atlas.json';
 import {
   chapterProgress, currentChapter, sectionStatuses, type ChapterProgress, type DoneLookup, type StepStatus,
   type WalkthroughChapter, type WalkthroughFile, type WalkthroughPart, type WalkthroughSection, type WalkthroughStep,
 } from '../core/walkthrough';
-import { areaShot, atlasKinds, atlasStages, categoryIcons, rowMarkers } from './CompanionPages';
+import { areaShot, atlasKinds, atlasStages, categoryIcons, rowMarkers, usePlayerPlace } from './CompanionPages';
 import { GameItemIcon, trackedItemIcon } from './GameItemIcon';
 import { currentLocale, message, percent, plural, t, tail, type Locale } from './i18n';
 import { MarkerDetails, trackedMarkerDetails, type MarkerDetailsData } from './MarkerDetails';
@@ -55,7 +56,9 @@ export default function Walkthrough({ state, onShowPlace }: {
   const markers = useMemo(() => rowMarkers(state.atlasLinks), [state.atlasLinks]);
   const hasSave = !!state.summary;
   const done = useMemo<DoneLookup>(() => id => (hasSave ? rows.get(id)?.item.done : false), [rows, hasSave]);
-  const current = useMemo(() => (hasSave ? currentChapter(chapters, done) : -1), [done, hasSave]);
+  const player = usePlayerPlace(state);
+  const dungeon = atlas.places.find(p => p.id === player?.placeId && p.kind === 'dungeon')?.id;
+  const current = useMemo(() => (hasSave ? currentChapter(chapters, done, dungeon) : -1), [done, hasSave, dungeon]);
   const { translate, lang } = useGuideLanguage();
 
   function objective(id: string): GuideObjective | undefined {

@@ -22,6 +22,18 @@ describe('linkAtlas', () => {
   it('leaves markers with no single matching row unlinked', () => {
     expect(items.filter(i => i.cat === 'bean').every(i => !links[i.id])).toBe(true);
   });
+
+  it('links Lost Woods Skulltulas to the corrected physical locations', () => {
+    expect(links['perdido-gs-01']).toBe('gold_skulltulas.018');
+    expect(links['perdido-gs-02']).toBe('gold_skulltulas.017');
+    const descriptions = read('descriptions.json').rows;
+    expect(descriptions['gold_skulltulas.017'].title).toBe('Soft soil by the theater');
+    expect(descriptions['gold_skulltulas.018'].title).toBe('Soft soil by the bridge');
+    const guide = read('walkthrough.json') as import('../src/core/walkthrough.js').WalkthroughFile;
+    const steps = guide.chapters.flatMap(c => c.sections.flatMap(s => s.steps));
+    expect(steps.find(s => s.objectives?.includes('gold_skulltulas.017'))?.text).toContain('big tree');
+    expect(steps.find(s => s.objectives?.includes('gold_skulltulas.018'))?.text).toContain('above the bridge');
+  });
 });
 
 describe('checklist and map, as the app builds them', () => {

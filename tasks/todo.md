@@ -164,3 +164,16 @@ O checklist mede o catálogo do diário. Objetivos sem flag confirmada podem ser
 - [x] Conferir a cobertura dos dicionários e a troca de idioma no Electron e na Segunda Tela.
 
 Visão geral, mapa, busca no checklist e passo a passo foram exercitados nos 12 idiomas dos dois jogos, no Electron e no navegador a 390 px. As demais telas foram conferidas em francês e japonês. O overlay foi conferido em japonês. TypeScript, build e 261 testes passaram.
+
+# Issues abertas em 2026-12-06
+
+- [x] #52: reconhecer e priorizar longshot-game no Linux e Windows; trocar do launcher para o jogo quando ele iniciar. Testes de regressão aprovados.
+- [ ] #50: seleção do processo corrigida e executável registrado no log. A reescrita do Longshot em Rust consta nas notas da nightly 1077; falta reproduzir a leitura das tabelas em uma instalação recente gerada com o jogo.
+- [x] #51: selecionar dungeon atual ou primeiro capítulo principal incompleto. Testes aprovados; Electron com save sintético reproduziu a sequência fora de ordem e abriu o Templo do Fogo.
+- [x] #49: adaptar ícone do macOS 26+ preservando fallback antigo; JSON e sintaxe do script validados. Empacotamento e visual do ícone ainda precisam ser conferidos no macOS.
+- [x] #48: corrigir vínculo entre flags, descrições, roteiro e mapa das Skulltulas 17 e 18; teste de regressão aprovado.
+- [x] #47: fallback de GPU no Bazzite, teste de detecção aprovado e opção manual documentada. Falta confirmar a abertura em Bazzite.
+- [ ] #46: adiada por solicitação do usuário (feature nova); não implementar nesta rodada.
+- [x] TypeScript, build e 301 testes aprovados (11 ignorados por ausência de fixtures).
+- [x] Passo a passo no Electron a 390 px sem overflow horizontal; servidor da segunda tela respondeu HTTP 200.
+- [ ] Conferir a segunda tela em navegador independente quando o controle de navegador estiver disponível.

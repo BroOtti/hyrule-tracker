@@ -134,10 +134,18 @@ describe('walkthrough progress', () => {
     const list = [forest, tree, castle, side];
     expect(currentChapter(list, save())).toBe(0);
     expect(currentChapter(list, save('equipment.kokiri_sword'))).toBe(1);
-    // A skipped chapter does not hold the guide back once a later one is finished.
-    expect(currentChapter(list, save('bosses.gohma'))).toBe(2);
+    expect(currentChapter(list, save('bosses.gohma'))).toBe(0);
     // Everything after the furthest finished chapter is done: back to the first gap.
     expect(currentChapter(list, save('songs.zeldas_lullaby'))).toBe(0);
     expect(currentChapter(list, save('equipment.kokiri_sword', 'bosses.gohma', 'songs.zeldas_lullaby'))).toBe(-1);
+  });
+
+  it('does not skip Fire Temple after completing the Well early', () => {
+    const chapters = guide.chapters;
+    const goals = chapters.slice(0, 11).flatMap(c => c.goal);
+    goals.push(...chapters[12].goal, ...chapters[14].goal);
+    const done = save(...goals);
+    expect(chapters[currentChapter(chapters, done)].id).toBe('fire-temple');
+    expect(chapters[currentChapter(chapters, done, 'agua')].id).toBe('water-temple');
   });
 });

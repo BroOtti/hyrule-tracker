@@ -4,6 +4,19 @@ Player-facing changes in each Hyrule Tracker version. Every published version ne
 `scripts/ensure-release.mjs` uses it as the GitHub release text, and the in-app updater shows it before the player decides to update.
 Format: `New`, `Improved`, `Fixed`, `Removed`, `Known` (open issue).
 
+## [2.0.9] - 2026-12-06
+
+### Fixed
+- **Longshot game detection on Windows and Linux.** The tracker now prefers `longshot-game` over the launcher and switches to the game if the launcher was opened first. The old executable names remain supported. Thanks to sage-io for finding the missing executable and to MintiesJZ for testing the workaround. [#52](https://github.com/jv-prado/hyrule-tracker/issues/52) [#50](https://github.com/jv-prado/hyrule-tracker/issues/50)
+- **Walkthrough chapter after completing a dungeon early.** The guide follows the unfinished dungeon Link is in when his location is available. Otherwise, it points to the earliest unfinished story chapter, so completing the Bottom of the Well no longer skips the Fire or Water Temple. Thanks to highemissions. [#51](https://github.com/jv-prado/hyrule-tracker/issues/51)
+- **Gold Skulltulas 17 and 18.** Their Lost Woods locations were reversed. The checklist descriptions, map markers and walkthrough now point to the correct spots without changing the save flags. Thanks to aaaaaaln for reporting it. [#48](https://github.com/jv-prado/hyrule-tracker/issues/48)
+- **AppImage startup on Bazzite.** Bazzite now uses software rendering to avoid the reported Electron GPU crash. Set `HYRULE_TRACKER_GPU=1` to try hardware acceleration again. Thanks to Fing3rSalad. Confirmation on Bazzite is still needed. [#47](https://github.com/jv-prado/hyrule-tracker/issues/47)
+- **macOS app icon.** Local builds with the macOS 26 SDK use a native icon with the original artwork instead of the white backing. Older SDKs keep the existing PNG. Thanks to driajvec for the fix. The new icon still needs a visual check on macOS. [#49](https://github.com/jv-prado/hyrule-tracker/issues/49)
+
+### Known
+- **Current Longshot nightlies.** The process detection fix is included, but live progress and position reading after Longshot's game-side Rust rewrite still need confirmation on a recent nightly. The error log now identifies the process the tracker attached to. [#50](https://github.com/jv-prado/hyrule-tracker/issues/50)
+- The requested cooking planner is deferred; no cooking feature is included in this release. [#46](https://github.com/jv-prado/hyrule-tracker/issues/46)
+
 ## [2.0.8] - 2026-12-01
 
 ### New

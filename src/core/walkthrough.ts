@@ -88,17 +88,11 @@ export function chapterProgress(chapter: WalkthroughChapter<string>, done: DoneL
   return out;
 }
 
-/**
- * The chapter the player is on: the first unfinished story chapter after the furthest finished one,
- * so a skipped errand early on does not pin the guide to the start. Falls back to the first unfinished
- * story chapter, and -1 when every story chapter is finished. Side chapters are never "current".
- */
-export function currentChapter(chapters: WalkthroughChapter[], done: DoneLookup): number {
-  const complete = chapters.map(c => c.part !== 'side' && chapterProgress(c, done).complete);
-  const furthest = complete.lastIndexOf(true);
-  const open = (from: number) => chapters.findIndex((c, i) => i >= from && c.part !== 'side' && !complete[i]);
-  const next = open(furthest + 1);
-  return next >= 0 ? next : open(0);
+/** An unfinished dungeon at the player's location wins over the earliest unfinished story chapter. */
+export function currentChapter(chapters: WalkthroughChapter[], done: DoneLookup, dungeonPlace?: string): number {
+  const unfinished = (c: WalkthroughChapter) => c.part !== 'side' && !chapterProgress(c, done).complete;
+  const local = dungeonPlace ? chapters.findIndex(c => c.place === dungeonPlace && unfinished(c)) : -1;
+  return local >= 0 ? local : chapters.findIndex(unfinished);
 }
 
 /**

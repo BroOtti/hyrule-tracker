@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { matchesImage, parseMaps, parseStartTime } from '../src/main/procmem-linux.js';
 import { isWindowsPath, prefixFromEnv, prefixRoaming, toUnixPath, winePrefixes } from '../src/gamedata/wine.js';
-import { isGameFile, programName } from '../src/gamedata/saves.js';
+import { isGameFile, NATIVE_EXES, programName } from '../src/gamedata/saves.js';
 import { sweepRanges } from '../src/gamedata/live.js';
-import { useX11 } from '../src/main/x11.js';
+import { useSoftwareRendering, useX11 } from '../src/main/x11.js';
 
 describe('/proc/<pid>/maps', () => {
   const maps = [
@@ -88,6 +88,13 @@ describe('Wine paths', () => {
 });
 
 describe('program names', () => {
+  it('prefers the Longshot game binary over its launcher', () => {
+    expect(NATIVE_EXES.indexOf('longshot-game.exe')).toBeGreaterThanOrEqual(0);
+    expect(NATIVE_EXES.indexOf('longshot-game.exe')).toBeLessThan(NATIVE_EXES.indexOf('Longshot.exe'));
+    expect(isGameFile('longshot-game')).toBe(true);
+    expect(matchesImage({ comm: 'longshot-game', argv0: './longshot-game', exe: '/opt/longshot/longshot-game' }, 'longshot-game.exe')).toBe(true);
+    expect(matchesImage({ comm: 'Longshot.x86_64', argv0: './Longshot.x86_64', exe: '' }, 'longshot-game.exe')).toBe(false);
+  });
   it('accepts Linux builds of the same programs', () => {
     expect(programName('Hookshot.EXE')).toBe('hookshot');
     expect(isGameFile('hookshot.exe')).toBe(true);
@@ -118,5 +125,17 @@ describe('X11 or Wayland', () => {
     expect(useX11({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }, true)).toBe(false);
     expect(useX11({ DISPLAY: ':0' }, true)).toBe(true); // a plain X11 session
     expect(useX11({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0', HYRULE_TRACKER_X11: '1' }, true)).toBe(true);
+  });
+});
+
+describe('Linux GPU fallback', () => {
+  it('defaults to software rendering on Bazzite only', () => {
+    expect(useSoftwareRendering({}, 'NAME="Bazzite"\nID=bazzite\n')).toBe(true);
+    expect(useSoftwareRendering({}, 'ID=fedora\nVARIANT_ID="bazzite"\n')).toBe(true);
+    expect(useSoftwareRendering({}, 'ID=fedora\n')).toBe(false);
+  });
+  it('allows overriding the GPU choice on any Linux distribution', () => {
+    expect(useSoftwareRendering({ HYRULE_TRACKER_GPU: '1' }, 'ID=bazzite\n')).toBe(false);
+    expect(useSoftwareRendering({ HYRULE_TRACKER_GPU: '0' }, 'ID=arch\n')).toBe(true);
   });
 });

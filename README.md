@@ -45,6 +45,8 @@ The Linux build is new and hasn't been tested on many systems yet. **Please tell
    ```
    This lets programs of your user read each other's memory, as on Windows. Without it the tracker still follows your saves.
 4. In a Wayland-only session, Electron can open the app natively without an environment override. When `DISPLAY` is set, the app requests X11 (XWayland on Wayland) for overlay placement and global shortcuts. With NVIDIA's driver in a Wayland session, the app opens natively in Wayland instead, because XWayland can show an invisible window there. **If the window opens invisible**, start the app with `HYRULE_TRACKER_WAYLAND=1`, which leaves the decision to Electron; `HYRULE_TRACKER_X11=1` forces X11. On a Wayland desktop with XWayland, pass `--ozone-platform=x11` on launch to select X11 explicitly. Overlay placement and global shortcuts may be limited in native Wayland. The overlay requires windowed or borderless mode outside Gamescope.
+
+   On Bazzite, the tracker starts with software rendering to avoid GPU-process crashes. `HYRULE_TRACKER_GPU=1` re-enables GPU acceleration; `HYRULE_TRACKER_GPU=0` requests software rendering on any Linux distribution.
 5. If the AppImage closes right away on Ubuntu 24.04+ with a sandbox error, start it with `--no-sandbox`. Older distros may need `libfuse2`.
 
 ## 🍎 macOS (experimental)

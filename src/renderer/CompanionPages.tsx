@@ -588,7 +588,7 @@ const samePlace = (a: PlayerPlace | undefined, b: PlayerPlace | undefined) =>
  * Link's place, changing only when he changes region, floor or source. Live positions come up to 20 times a second:
  * the map and its markers follow this, and only the pin (LivePlayerPin) follows every step.
  */
-function usePlayerPlace(state: AppState): PlayerPlace | undefined {
+export function usePlayerPlace(state: AppState): PlayerPlace | undefined {
   const [place, setPlace] = useState(() => placeOf(state.player));
   useEffect(() => {
     const keep = (p: PlayerState | null | undefined) => setPlace(prev => samePlace(prev, placeOf(p)) ? prev : placeOf(p));

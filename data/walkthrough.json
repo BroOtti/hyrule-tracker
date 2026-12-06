@@ -1144,7 +1144,7 @@
       {
        "text": "Take the tunnel south from the Skull Kid to a ledge above the bridge. Drop a bug on the soft soil for a Gold Skulltula.",
        "objectives": [
-        "gold_skulltulas.017"
+        "gold_skulltulas.018"
        ],
        "items": [
         "gold_skulltula"
@@ -1182,7 +1182,7 @@
       {
        "text": "From the Goron City shortcut, go right to the pool, then left going north, then left again. Drop a bug on the soft soil by the big tree among the Business Scrubs.",
        "objectives": [
-        "gold_skulltulas.018"
+        "gold_skulltulas.017"
        ],
        "items": [
         "gold_skulltula"

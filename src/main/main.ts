@@ -8,7 +8,7 @@ import type { AppState, OverlayMode, UpdateState } from '../shared/types.js';
 import { createUpdater } from './updater.js';
 import { SettingsStore } from './settings.js';
 import { boundsVisible, cleanBounds, isLocale, isString, isStringArray, parseHotkeys, parseOverlayPatch, sanitizeUiPrefs, type MainLocale, type Rect } from './validate.js';
-import { useX11 } from './x11.js';
+import { useSoftwareRendering, useX11 } from './x11.js';
 import { findPublicNetworks, lanUrls, startLanServer, type LanServer } from './lan.js';
 import { trackerRpc } from './tracker-rpc.js';
 import { logError as writeErrorLog } from './errorlog.js';
@@ -21,6 +21,12 @@ const appDir = app.getAppPath();
 // In a Wayland-only session, or a Wayland session on NVIDIA's driver, let Electron select its native backend.
 if (process.platform === 'linux' && useX11(process.env, fs.existsSync('/proc/driver/nvidia/version'))) {
   app.commandLine.appendSwitch('ozone-platform', 'x11');
+}
+
+if (process.platform === 'linux') {
+  let osRelease = '';
+  try { osRelease = fs.readFileSync('/etc/os-release', 'utf8'); } catch { /* optional on Linux */ }
+  if (useSoftwareRendering(process.env, osRelease)) app.disableHardwareAcceleration();
 }
 
 // Development/testing only: run against a scratch settings folder and save folder.
